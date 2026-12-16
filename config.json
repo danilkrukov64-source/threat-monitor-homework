@@ -1,0 +1,4 @@
+{
+  "request_limit": 4,
+  "cvss_alert_limit": 7.0
+}

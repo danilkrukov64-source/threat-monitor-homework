@@ -1,0 +1,71 @@
+{
+  "events_analyzed": 13,
+  "request_limit": 4,
+  "cvss_alert_limit": 7.0,
+  "sources": {
+    "local_log": "успешно",
+    "cisa_kev_api": "успешно",
+    "nvd_api": "запрошен для CVE из журнала"
+  },
+  "requests_by_ip": {
+    "192.0.2.12": 6,
+    "192.0.2.10": 3,
+    "192.0.2.11": 2,
+    "192.0.2.13": 1,
+    "192.0.2.14": 1
+  },
+  "risk_level_counts": {
+    "низкий": 0,
+    "средний": 1,
+    "высокий": 1,
+    "критический": 1
+  },
+  "threats": [
+    {
+      "type": "suspicious_traffic",
+      "ip": "192.0.2.12",
+      "requests": 6,
+      "reason": "Больше 4 запросов в журнале",
+      "action": "Запись в журнал",
+      "risk_score": 30.0,
+      "risk_level": "средний",
+      "risk_factors": {
+        "requests_from_ip": 6,
+        "cvss_score": null,
+        "in_cisa_kev": false
+      }
+    },
+    {
+      "type": "known_exploited_vulnerability",
+      "ip": "192.0.2.10",
+      "cve": "CVE-2021-44228",
+      "cvss_score": 10.0,
+      "severity": "высокая",
+      "reason": "CVE присутствует в каталоге CISA KEV",
+      "action": "Имитация блокировки IP и уведомление",
+      "risk_score": 75.0,
+      "risk_level": "критический",
+      "risk_factors": {
+        "requests_from_ip": 3,
+        "cvss_score": 10.0,
+        "in_cisa_kev": true
+      }
+    },
+    {
+      "type": "known_exploited_vulnerability",
+      "ip": "192.0.2.11",
+      "cve": "CVE-2023-34362",
+      "cvss_score": 9.8,
+      "severity": "высокая",
+      "reason": "CVE присутствует в каталоге CISA KEV",
+      "action": "Уведомление",
+      "risk_score": 69.2,
+      "risk_level": "высокий",
+      "risk_factors": {
+        "requests_from_ip": 2,
+        "cvss_score": 9.8,
+        "in_cisa_kev": true
+      }
+    }
+  ]
+}
