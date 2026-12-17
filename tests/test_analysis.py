@@ -30,6 +30,18 @@ class AnalysisTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_events(broken)
 
+    def test_reads_suricata_eve_json_lines(self):
+        with tempfile.TemporaryDirectory() as folder:
+            eve = Path(folder) / "eve.log"
+            eve.write_text(
+                '{"src_ip":"192.0.2.8","event_type":"alert",'
+                '"alert":{"signature":"Exploit CVE-2021-44228"}}\n',
+                encoding="utf-8",
+            )
+            events = load_events(eve)
+            self.assertEqual(events[0]["ip"], "192.0.2.8")
+            self.assertEqual(events[0]["cve"], "CVE-2021-44228")
+
 
 if __name__ == "__main__":
     unittest.main()

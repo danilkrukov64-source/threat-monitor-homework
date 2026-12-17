@@ -4,6 +4,7 @@ import json
 import argparse
 import csv
 import logging
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import requests
 
 
 FOLDER = Path(__file__).parent
-LOG_FILE = FOLDER / "logs.json"
+LOG_FILE = FOLDER / "eve.log"
 REPORT_FILE = FOLDER / "report.json"
 CHART_FILE = FOLDER / "chart.png"
 RISK_CHART_FILE = FOLDER / "risk_levels.png"
@@ -28,14 +29,30 @@ LOGGER = logging.getLogger("threat_monitor")
 
 
 def load_events(path):
-    """Загрузить события из учебного журнала."""
+    """Загрузить события из журнала Suricata EVE (JSON Lines)."""
     with path.open(encoding="utf-8") as file:
-        events = json.load(file)
-    if not isinstance(events, list):
-        raise ValueError("В журнале должен быть список событий")
+        events = []
+        for line_number, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"Ошибка JSON в строке {line_number}: {error.msg}") from error
+            events.append(event)
     for event in events:
-        if not isinstance(event, dict) or "ip" not in event:
-            raise ValueError("У каждого события должно быть поле ip")
+        if not isinstance(event, dict):
+            raise ValueError("Каждая строка журнала должна содержать JSON-объект")
+        # Suricata EVE хранит источник в src_ip; ip оставлен для удобных учебных записей.
+        if "ip" not in event and "src_ip" in event:
+            event["ip"] = event["src_ip"]
+        alert = event.get("alert", {})
+        signature = alert.get("signature", "") if isinstance(alert, dict) else ""
+        cve_match = re.search(r"CVE-\d{4}-\d{4,}", signature, re.IGNORECASE)
+        if "cve" not in event and cve_match:
+            event["cve"] = cve_match.group(0).upper()
+        if "ip" not in event:
+            raise ValueError("В событии отсутствует поле src_ip (или ip)")
     return events
 
 
@@ -153,8 +170,8 @@ def save_risk_chart(threats, path=RISK_CHART_FILE):
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="Анализ учебного журнала угроз")
-    parser.add_argument("--logs", type=Path, default=LOG_FILE, help="путь к JSON-журналу")
+    parser = argparse.ArgumentParser(description="Анализ учебного журнала Suricata EVE")
+    parser.add_argument("--logs", type=Path, default=LOG_FILE, help="путь к журналу EVE в формате JSON Lines")
     parser.add_argument("--config", type=Path, default=FOLDER / "config.json", help="файл настроек")
     parser.add_argument("--threshold", type=int, help="порог запросов на IP")
     parser.add_argument("--cvss-threshold", type=float, help="порог CVSS для высокой угрозы")
